@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1a1347">
+<title>Faltômetro</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+/* ===== Paleta: noite roxa com neon ===== */
+:root{--bg:#1a1347;--pn:#2b2170;--pn2:#3d31a0;--ln:#0b0825;--tx:#f4f1ff;--mut:#a79fe0;
+  --pk:#ff4fd8;--gr:#4dff91;--ye:#ffd23f;--rd:#ff4059}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{font-family:'Press Start 2P',ui-monospace,monospace;font-size:10px;line-height:1.8;color:var(--tx);
+  background:var(--bg);
+  /* estrelas feitas só com CSS */
+  background-image:radial-gradient(#fff 1px,transparent 1.5px),radial-gradient(#8f84ff 1px,transparent 1.5px);
+  background-size:61px 61px,97px 97px;background-position:0 0,23px 37px;background-attachment:fixed;
+  user-select:none;-webkit-user-select:none;overscroll-behavior:none;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+input{user-select:text;-webkit-user-select:text}
+.mut{color:var(--mut)}
+.spr{width:100%;height:auto;display:block;image-rendering:pixelated}
+
+/* ===== Botões ===== */
+.btn{font:inherit;color:var(--tx);background:var(--pn2);border:4px solid var(--ln);min-height:56px;padding:12px 10px;
+  box-shadow:inset -4px -4px 0 rgba(0,0,0,.3),inset 4px 4px 0 rgba(255,255,255,.18);cursor:pointer;width:100%}
+.btn:active{transform:translateY(3px)}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--ye);outline-offset:2px}
+.btn.pk{background:var(--pk);color:var(--ln)}
+.btn.rd{background:var(--rd);color:#fff}
+.btn.gr{background:var(--gr);color:var(--ln)}
+.btn.sq{width:auto;min-height:44px;padding:8px 10px}
+.btn:disabled{opacity:.4}
+
+/* ===== Cabeçalho ===== */
+.top{display:flex;align-items:center;gap:12px;padding:14px 14px 6px}
+.me{width:56px;flex:none;background:var(--pn);border:4px solid var(--ln);padding:2px;animation:bob 1.2s steps(2) infinite}
+.who{flex:1;min-width:0}
+.nm{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ye)}
+@keyframes bob{50%{transform:translateY(-3px)}}
+
+/* ===== Cartões das matérias ===== */
+main{padding:10px 14px 120px}
+.card{--hc:var(--gr);position:relative;background:var(--pn);border:4px solid var(--ln);border-left:12px solid var(--c);
+  box-shadow:inset 4px 4px 0 rgba(255,255,255,.08),0 6px 0 var(--ln);padding:14px;margin-bottom:24px}
+.card.y{--hc:var(--ye)} .card.r{--hc:var(--rd)}
+.card .row{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.ico{width:48px;flex:none;background:var(--ln);padding:4px;border:4px solid var(--c)}
+.inf{flex:1;min-width:0}
+.t{font-size:12px;word-break:break-word}
+.hp{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;background:var(--ln);border:4px solid var(--ln);padding:3px}
+.hp i{height:18px;background:#3a3470}
+.hp i.f{background:var(--hc);box-shadow:inset 0 4px 0 rgba(255,255,255,.35)}
+.rest{margin:10px 0 12px;font-size:10px;min-height:18px}
+.warn{color:var(--ye);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.acts{display:grid;grid-template-columns:1fr 2fr;gap:12px}
+.acts.two{grid-template-columns:1fr 1fr}
+.card.hit{animation:hit .3s steps(3)}
+@keyframes hit{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.over{position:absolute;inset:0;background:rgba(11,8,37,.93);display:flex;flex-direction:column;
+  justify-content:center;gap:14px;padding:14px;text-align:center}
+.go{font-size:20px;color:var(--rd);text-shadow:3px 3px 0 #000;animation:blink 1.2s steps(2) infinite}
+.empty{padding:22px 16px;background:var(--pn);border:4px dashed var(--mut);line-height:2;text-align:center}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,var(--bg) 40%)}
+
+/* ===== Tela inicial e escolha de personagem ===== */
+.setup{padding:28px 18px;text-align:center}
+.logo{font-size:24px;color:var(--pk);text-shadow:4px 4px 0 var(--ln);line-height:1.4;margin-bottom:10px}
+.setup p{margin-bottom:22px}
+.fld{display:block;text-align:left;margin-bottom:16px}
+.fld>span{display:block;margin-bottom:8px;color:var(--mut)}
+input[type=text],input[type=number]{font:inherit;width:100%;padding:14px 10px;color:var(--tx);background:var(--ln);
+  border:4px solid var(--pn2);border-radius:0}
+.chars{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}
+.ch{font:inherit;color:var(--tx);background:var(--pn);border:4px solid var(--ln);padding:10px 8px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:8px}
+.ch .s{width:72px}
+.ch.on{border-color:var(--ye);background:var(--pn2)}
+
+/* ===== Janelas (nova matéria / menu) ===== */
+#modal{position:fixed;inset:0;background:rgba(11,8,37,.85);display:none;overflow-y:auto;z-index:5;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#modal.on{display:block}
+.win{background:var(--pn);border:4px solid var(--ln);box-shadow:inset 4px 4px 0 rgba(255,255,255,.1);margin:16px 12px;padding:16px}
+.win h2{font-size:13px;color:var(--ye);margin-bottom:16px;font-weight:normal}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.seg .btn{min-height:48px;font-size:9px;background:var(--ln)}
+.seg .btn.on{background:var(--pk);color:var(--ln)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sw{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.sw button{width:44px;height:44px;border:4px solid var(--ln);cursor:pointer}
+.sw button.on{outline:4px solid var(--tx);outline-offset:1px}
+.sw .ic{background:var(--ln);padding:3px;width:52px;height:52px}
+.sw .ic.on{outline-color:var(--ye)}
+.calc{margin:-4px 0 16px;color:var(--gr)}
+.stack{display:grid;gap:12px;margin-top:6px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ln);border:4px solid var(--ye);
+  padding:12px 14px;z-index:9;max-width:90%;text-align:center;display:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<div id="toast"></div>
+<input type="file" id="imp" accept="application/json,.json" hidden>
+
+<script>
+/* =========================================================
+   FALTÔMETRO – contador de faltas com visual de game retrô
+   Tudo é desenhado em código (pixel art em SVG).
+   ========================================================= */
+const CHAVE = 'faltometro.v1';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Pixel art: letra = cor ---------- */
+const PAL = {k:'#14102e',g:'#b9c3e6',w:'#f4f6ff',r:'#e8465a',b:'#3b6fe0',s:'#f2c9a0',p:'#8a5cf0',
+             y:'#ffd23f',c:'#4fe3ff',o:'#f59a3c',G:'#6dff9e'};
+
+// Personagens 12x12
+const PERSONAGENS = [
+  {id:'cavaleiro', nome:'Cavaleiro', rows:[
+    '.....rr.....','....krrk....','...kggggk...','..kggggggk..','..kgkkkkgk..','..kgwkkwgk..',
+    '..kggggggk..','...kbbbbk...','.kkbbbbbbkk.','.kgkbbbbkgk.','...kbbbbk...','...kkk.kkk..']},
+  {id:'mago', nome:'Mago', rows:[
+    '.....yy.....','....kppk....','...kppppk...','..kppppppk..','.kkkkkkkkkk.','...kssssk...',
+    '...kskksk...','....kssk....','..kkppppkk..','.kppppppppk.','.kppppyppppk','..kkkkkkkk..']},
+  {id:'astronauta', nome:'Astronauta', rows:[
+    '...kkkkkk...','..kwwwwwwk..','.kwkcccckwk.','.kwkccwckwk.','.kwkcccckwk.','..kwkkkkwk..',
+    '...kwwwwk...','..kwwrrwwk..','.kwkwwwwkwk.','.kwkwwwwkwk.','...kwwwwk...','...kkk.kkk..']},
+  {id:'gatinho', nome:'Gatinho', rows:[
+    '..k......k..','.kok....kok.','.kookkkkook.','.kooooooook.','.koGoooGook.','.kooooooook.',
+    '.koooppoook.','..kooooook..','..kooooook..','.kooooooook.','.kook..kook.','..kk....kk..']}
+];
+
+// Ícones 8x8 para as matérias
+const ICONES = [
+  {nome:'Livro', rows:['.kkkkkk.','kbbbbbbk','kbwwwwbk','kbbbbbbk','kbwwwwbk','kbbbbbbk','kkkkkkkk','........']},
+  {nome:'Frasco', rows:['..kkkk..','...kwk..','...kwk..','..kcwck.','.kccccck','.kcccckk','..kkkk..','........']},
+  {nome:'Engrenagem', rows:['..k..k..','.kkkkkk.','kkgggkkk','.kgkkgk.','.kgkkgk.','kkgggkkk','.kkkkkk.','..k..k..']},
+  {nome:'Estrela', rows:['...kk...','..kyyk..','kkkyykkk','kyyyyyyk','.kyyyyk.','.kyykyyk','.kk..kk.','........']},
+  {nome:'Coração', rows:['.kk..kk.','krrkkrrk','krrrrrrk','krrrrrrk','.krrrrk.','..krrk..','...kk...','........']},
+  {nome:'Computador', rows:['kkkkkkkk','kcccccck','kcwcccck','kcccccck','kkkkkkkk','..kggk..','.kkkkkk.','........']}
+];
+const CORES = ['#ff4fd8','#4dff91','#4fe3ff','#ffd23f','#ff8a3d','#9b7bff'];
+
+// Converte as linhas em um SVG de retângulos (sem imagens externas)
+function sprite(rows, n){
+  let r = '';
+  rows.forEach((row, y) => { for (let x = 0; x < n; x++) {
+    const c = PAL[row[x]]; if (c) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`; } });
+  return `<svg class="spr" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges">${r}</svg>`;
+}
+
+/* ---------- Dados salvos no aparelho ---------- */
+let S = carregar();
+function carregar(){
+  try { const d = JSON.parse(localStorage.getItem(CHAVE)); if (d && Array.isArray(d.materias)) return d; } catch(e){}
+  return {nome:'', char:null, som:true, materias:[]};
+}
+function salvar(){ try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch(e){ aviso('Não deu para salvar no aparelho'); } }
+const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/* ---------- Sons de 8 bits ---------- */
+let AC;
+function som(seq){
+  if (!S.som) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    let t = AC.currentTime;
+    seq.forEach(([f, d]) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'square'; o.frequency.value = f;
+      g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+      o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d); t += d;
+    });
+  } catch(e){}
+}
+const SONS = {
+  mais:[[330,.07],[247,.12]], menos:[[440,.06],[660,.1]], perigo:[[196,.12],[185,.12],[196,.12],[185,.12]],
+  fim:[[392,.15],[330,.15],[262,.15],[196,.45]], inicio:[[262,.08],[330,.08],[392,.08],[523,.22]], ok:[[523,.06],[784,.1]]
+};
+function aviso(t){ const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(aviso.t); aviso.t = setTimeout(() => e.style.display = 'none', 2400); }
+
+/* ---------- Regras do jogo ---------- */
+// Situação de cada matéria: HP restante, cor, perigo e game over
+function estado(m){
+  const rest = Math.max(0, m.lim - m.faltas), p = rest / m.lim, over = m.faltas >= m.lim;
+  return {rest, p, over, perigo: !over && (p <= .25 || rest <= 1), cor: p > .5 ? 'g' : p > .25 ? 'y' : 'r'};
+}
+
+/* ---------- Telas ---------- */
+let rascunho = {nome:'', char:null}, flash = null, D = null;
+
+function setupHTML(){
+  return `<div class="setup">
+    <div class="logo">Faltômetro</div>
+    <p class="mut">Cada matéria é uma fase.<br>Cada falta tira um pouco do seu HP.</p>
+    <label class="fld"><span>Nome do jogador</span>
+      <input type="text" id="inNome" maxlength="14" autocomplete="off" value="${esc(rascunho.nome)}" placeholder="Digite aqui"></label>
+    <div class="fld"><span>Escolha seu personagem</span></div>
+    <div class="chars">${PERSONAGENS.map(c => charBtn(c, rascunho.char)).join('')}</div>
+    <button class="btn pk" data-a="comecar">Começar jogo</button></div>`;
+}
+const charBtn = (c, sel) => `<button class="ch ${sel === c.id ? 'on' : ''}" data-a="pick" data-id="${c.id}">
+  <div class="s">${sprite(c.rows, 12)}</div><span>${c.nome}</span></button>`;
+
+function cartao(m){
+  const s = estado(m), ic = ICONES[m.icone] || ICONES[0];
+  const cheios = s.over ? 0 : Math.max(1, Math.ceil(s.p * 10));
+  const seg = Array.from({length:10}, (_, i) => `<i class="${i < cheios ? 'f' : ''}"></i>`).join('');
+  const msg = s.over ? 'Limite estourado!' : s.perigo ? `PERIGO! Restam ${s.rest} falta${s.rest > 1 ? 's' : ''}` : `Restam ${s.rest} faltas`;
+  return `<section class="card ${s.cor} ${flash === m.id ? 'hit' : ''}" style="--c:${esc(m.cor)}">
+    <div class="row"><div class="ico">${sprite(ic.rows, 8)}</div>
+      <div class="inf"><div class="t">${esc(m.nome)}</div><div class="mut">Faltas ${m.faltas} de ${m.lim}</div></div>
+      <button class="btn sq" data-a="edit" data-id="${m.id}">Editar</button></div>
+    <div class="hp">${seg}</div>
+    <div class="rest ${s.perigo ? 'warn' : ''}">${msg}</div>
+    <div class="acts"><button class="btn" data-a="menos" data-id="${m.id}" ${m.faltas ? '' : 'disabled'}>-1</button>
+      <button class="btn rd" data-a="mais" data-id="${m.id}">+1 falta</button></div>
+    ${s.over ? `<div class="over"><div class="go">GAME OVER</div>
+      <div>${esc(m.nome)}<br><span class="mut">Faltas ${m.faltas} de ${m.lim}</span></div>
+      <div class="acts two"><button class="btn" data-a="menos" data-id="${m.id}">Desfazer falta</button>
+      <button class="btn" data-a="edit" data-id="${m.id}">Editar</button></div></div>` : ''}
+  </section>`;
+}
+
+function render(){
+  const A = $('app');
+  if (!S.char || !S.nome) { A.innerHTML = setupHTML(); return; }
+  const ch = PERSONAGENS.find(c => c.id === S.char) || PERSONAGENS[0];
+  const tot = S.materias.reduce((a, m) => a + m.faltas, 0);
+  A.innerHTML = `<header class="top">
+      <div class="me" data-a="cfg">${sprite(ch.rows, 12)}</div>
+      <div class="who"><div class="nm">${esc(S.nome)}</div>
+        <div class="mut">Faltas no total: ${tot}</div></div>
+      <button class="btn sq" data-a="cfg">Menu</button></header>
+    <main>${S.materias.map(cartao).join('') ||
+      '<div class="empty">Nenhuma matéria ainda.<br>Toque em Nova matéria para começar a primeira fase.</div>'}</main>
+    <div class="bar"><button class="btn pk" data-a="add">+ Nova matéria</button></div>`;
+  flash = null;
+}
+
+/* ---------- Janela de matéria (criar / editar) ---------- */
+function abrirMateria(id){
+  const m = id && S.materias.find(x => x.id === id);
+  D = m ? {...m} : {id:null, nome:'', modo:'num', lim:10, horas:60, pct:75, cor:CORES[0], icone:0, faltas:0};
+  $('modal').innerHTML = `<div class="win"><h2>${m ? 'Editar matéria' : 'Nova matéria'}</h2>
+    <label class="fld"><span>Nome da matéria</span><input type="text" id="fNome" maxlength="30" value="${esc(D.nome)}" autocomplete="off"></label>
+    <div class="fld"><span>Limite de faltas</span></div>
+    <div class="seg"><button class="btn ${D.modo === 'num' ? 'on' : ''}" data-a="modo" data-id="num">Digitar número</button>
+      <button class="btn ${D.modo === 'horas' ? 'on' : ''}" data-a="modo" data-id="horas">Calcular por horas</button></div>
+    <div id="boxNum" style="display:${D.modo === 'num' ? 'block' : 'none'}">
+      <label class="fld"><span>Faltas permitidas</span><input type="number" id="fLim" min="1" inputmode="numeric" value="${D.lim}"></label></div>
+    <div id="boxHoras" style="display:${D.modo === 'horas' ? 'block' : 'none'}"><div class="two">
+      <label class="fld"><span>Carga (h)</span><input type="number" id="fHoras" min="1" inputmode="numeric" value="${D.horas}"></label>
+      <label class="fld"><span>Presença mín. (%)</span><input type="number" id="fPct" min="0" max="100" inputmode="numeric" value="${D.pct}"></label></div></div>
+    <div class="calc" id="calc"></div>
+    <div class="fld"><span>Cor</span></div>
+    <div class="sw">${CORES.map(c => `<button style="background:${c}" class="${D.cor === c ? 'on' : ''}" data-a="cor" data-id="${c}" aria-label="Cor"></button>`).join('')}</div>
+    <div class="fld"><span>Ícone</span></div>
+    <div class="sw">${ICONES.map((ic, i) => `<button class="ic ${D.icone === i ? 'on' : ''}" data-a="icone" data-id="${i}" aria-label="${ic.nome}">${sprite(ic.rows, 8)}</button>`).join('')}</div>
+    <div class="stack"><button class="btn gr" data-a="salvarM">Salvar</button>
+      ${m ? '<button class="btn rd" data-a="excluir">Excluir matéria</button>' : ''}
+      <button class="btn" data-a="fechar">Cancelar</button></div></div>`;
+  $('modal').className = 'on'; calcPrev();
+}
+// Calcula o limite pelas horas: horas x (100 - presença mínima) / 100
+function limiteForm(){
+  if (D.modo === 'num') return Math.max(1, parseInt($('fLim').value) || 1);
+  const h = parseFloat($('fHoras').value) || 0, p = Math.min(100, Math.max(0, parseFloat($('fPct').value) || 0));
+  return Math.max(1, Math.floor(h * (100 - p) / 100));
+}
+function calcPrev(){ $('calc').textContent = D.modo === 'horas' ? `Limite: ${limiteForm()} faltas (1 falta = 1 hora)` : ''; }
+
+/* ---------- Janela de menu ---------- */
+function abrirMenu(){
+  $('modal').innerHTML = `<div class="win"><h2>Menu do jogador</h2>
+    <label class="fld"><span>Seu nome</span><input type="text" id="cNome" maxlength="14" value="${esc(S.nome)}" autocomplete="off"></label>
+    <div class="fld"><span>Personagem</span></div>
+    <div class="chars">${PERSONAGENS.map(c => charBtn(c, S.char)).join('')}</div>
+    <div class="stack">
+      <button class="btn" data-a="som">Som de 8 bits: ${S.som ? 'ligado' : 'desligado'}</button>
+      <button class="btn" data-a="exportar">Salvar backup</button>
+      <button class="btn" data-a="importar">Restaurar backup</button>
+      <button class="btn rd" data-a="semestre">Reiniciar semestre</button>
+      <button class="btn pk" data-a="fechar">Voltar ao jogo</button></div></div>`;
+  $('modal').className = 'on';
+}
+const fechar = () => { $('modal').className = ''; $('modal').innerHTML = ''; D = null; render(); };
+
+/* ---------- Ações dos botões ---------- */
+function agir(a, id){
+  const m = S.materias.find(x => x.id === id);
+  switch (a) {
+    case 'pick':
+      if (!S.char || !S.nome) { rascunho.char = id; render(); }       // primeira vez
+      else { S.char = id; salvar(); som(SONS.ok); abrirMenu(); }      // trocar depois
+      break;
+    case 'comecar': {
+      if (!rascunho.nome.trim()) return aviso('Digite seu nome');
+      if (!rascunho.char) return aviso('Escolha um personagem');
+      S.nome = rascunho.nome.trim(); S.char = rascunho.char;
+      if (!S.materias.length) S.materias = [   // exemplos iniciais: edite ou apague à vontade
+        {id:novoId(), nome:'Cálculo I', modo:'num', lim:15, horas:60, pct:75, cor:CORES[0], icone:0, faltas:0},
+        {id:novoId(), nome:'Programação', modo:'horas', lim:15, horas:60, pct:75, cor:CORES[2], icone:5, faltas:0},
+        {id:novoId(), nome:'Física', modo:'num', lim:10, horas:40, pct:75, cor:CORES[3], icone:1, faltas:0}];
+      salvar(); som(SONS.inicio); render(); break; }
+    case 'mais': {
+      if (!m) return;
+      const antes = estado(m); m.faltas++; const dep = estado(m);
+      salvar(); flash = m.id; render();
+      if (dep.over && !antes.over) { som(SONS.fim); navigator.vibrate && navigator.vibrate([120, 60, 240]); }
+      else if (dep.perigo && !antes.perigo) { som(SONS.perigo); navigator.vibrate && navigator.vibrate(150); }
+      else som(SONS.mais);
+      break; }
+    case 'menos': if (m && m.faltas > 0) { m.faltas--; salvar(); render(); som(SONS.menos); } break;
+    case 'add': abrirMateria(null); break;
+    case 'edit': abrirMateria(id); break;
+    case 'cfg': abrirMenu(); break;
+    case 'fechar': fechar(); break;
+    case 'modo':
+      D.modo = id;
+      $('boxNum').style.display = id === 'num' ? 'block' : 'none';
+      $('boxHoras').style.display = id === 'horas' ? 'block' : 'none';
+      document.querySelectorAll('.seg .btn').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+      calcPrev(); break;
+    case 'cor': D.cor = id; document.querySelectorAll('[data-a=cor]').forEach(b => b.classList.toggle('on', b.dataset.id === id)); break;
+    case 'icone': D.icone = +id; document.querySelectorAll('[data-a=icone]').forEach(b => b.classList.toggle('on', b.dataset.id === id)); break;
+    case 'salvarM': {
+      const nome = $('fNome').value.trim(); if (!nome) return aviso('Digite o nome da matéria');
+      D.nome = nome; D.lim = limiteForm();
+      if (D.modo === 'horas') { D.horas = +$('fHoras').value || 0; D.pct = +$('fPct').value || 0; }
+      if (D.id) Object.assign(S.materias.find(x => x.id === D.id), D); else { D.id = novoId(); S.materias.push(D); }
+      salvar(); som(SONS.ok); fechar(); break; }
+    case 'excluir':
+      if (confirm('Excluir esta matéria e as faltas dela?')) { S.materias = S.materias.filter(x => x.id !== D.id); salvar(); fechar(); }
+      break;
+    case 'som': S.som = !S.som; salvar(); som(SONS.ok); abrirMenu(); break;
+    case 'exportar': {
+      const blob = new Blob([JSON.stringify(S, null, 2)], {type:'application/json'});
+      const a2 = document.createElement('a'); a2.href = URL.createObjectURL(blob);
+      a2.download = 'faltometro-backup.json'; a2.click(); setTimeout(() => URL.revokeObjectURL(a2.href), 3000);
+      aviso('Backup salvo em Downloads'); break; }
+    case 'importar': $('imp').click(); break;
+    case 'semestre':
+      if (confirm('Zerar as faltas de todas as matérias? As matérias continuam.')) {
+        S.materias.forEach(x => x.faltas = 0); salvar(); som(SONS.inicio); fechar(); aviso('Novo semestre começou!'); }
+      break;
+  }
+}
+/* ---------- Eventos ---------- */
+document.addEventListener('click', e => {
+  if (e.target.id === 'modal') return fechar();
+  const b = e.target.closest('[data-a]'); if (b) agir(b.dataset.a, b.dataset.id);
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'inNome') rascunho.nome = e.target.value;
+  if (e.target.id === 'cNome') { S.nome = e.target.value; salvar(); }
+  if (['fLim','fHoras','fPct'].includes(e.target.id) && D) calcPrev();
+});
+// Restaurar backup
+$('imp').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (!d || !Array.isArray(d.materias)) throw 0;
+      S = {nome:String(d.nome || ''), char:d.char || null, som:d.som !== false,
+        materias:d.materias.map(m => ({id:m.id || novoId(), nome:String(m.nome || 'Matéria'), modo:m.modo === 'horas' ? 'horas' : 'num',
+          lim:Math.max(1, +m.lim || 1), horas:+m.horas || 0, pct:+m.pct || 0, cor:m.cor || CORES[0], icone:+m.icone || 0, faltas:Math.max(0, +m.faltas || 0)}))};
+      salvar(); fechar(); aviso('Backup restaurado');
+    } catch(err) { aviso('Arquivo de backup inválido'); }
+  };
+  r.readAsText(f); e.target.value = '';
+});
+
+/* ---------- Início + PWA ---------- */
+render();
+if ('serviceWorker' in navigator) {
+  const tinha = navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    reg.update();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+  });
+  // Quando uma versão nova assume, recarrega para usar os arquivos novos
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha) location.reload(); });
+}
+</script>
+</body>
+</html>
